@@ -1,23 +1,28 @@
-# Verano — preparação Cloudflare
+# Verano — integração Cloudflare (etapa de backend)
 
-Este pacote contém o HTML atual da loja em `public/index.html`, um Worker API inicial e a migração SQL para Cloudflare D1.
+Este pacote preserva o HTML atual e prepara o Worker API com Cloudflare D1.
 
-## Estado importante
-- O HTML atual ainda usa `localStorage` para catálogo, carrinho e pedidos demonstrativos. Ele ainda NÃO está integrado à API.
-- O Worker fornece health check, login administrativo por segredo do servidor, listagem/cadastro básico de produtos e listagem de pedidos.
-- O checkout continua sendo demonstrativo: não cria pedidos reais, não cobra pagamentos e não calcula frete.
-- A senha `556677` não foi embutida no Worker nem deve ser colocada no repositório. Após criar o D1, configurar como segredo com `npx wrangler secret put ADMIN_PASSWORD`.
-- Antes de produção, integrar o frontend aos endpoints, validar pedidos e estoque no servidor, adicionar rate limit/CSRF e gateway de pagamento.
+## Configurado
+- `wrangler.toml` com o Database ID informado pelo usuário.
+- Migração `0002_product_data.sql` para preservar os campos adicionais do catálogo.
+- API pública `GET /api/products`.
+- Criação de pedido `POST /api/orders` com validação básica de estoque e preço calculado no servidor.
+- Login administrativo via segredo `ADMIN_PASSWORD`, sessão com token aleatório e hash armazenado no D1.
+- Rotas administrativas para listar/criar/editar/excluir produtos e listar pedidos.
 
-## Recursos necessários
-- Node.js LTS e Wrangler (`npm install -g wrangler`)
-- Conta Cloudflare
+## Importante: ainda não é lançamento comercial
+O HTML em `public/index.html` ainda contém partes demonstrativas e usa `localStorage` para catálogo/carrinho e painel. O próximo passo é integrar a interface a estas rotas e testar o fluxo inteiro. Não anuncie nem receba pedidos reais ainda. Pagamento e frete não estão integrados.
 
-## Próximos passos
-1. Criar um banco D1 chamado `verano-db`.
-2. Copiar o `database_id` retornado para `wrangler.toml`.
-3. Executar `wrangler d1 migrations apply verano-db --remote`.
-4. Configurar `ADMIN_PASSWORD` com `wrangler secret put ADMIN_PASSWORD`.
-5. Publicar com `wrangler deploy`.
+## Aplicação das migrações
+O D1 já recebeu a migração 0001 manualmente no painel. Aplique apenas a nova migração 0002:
+`npx wrangler d1 migrations apply verano-db --remote`
 
-Não publique ainda como loja comercial: o frontend e o backend ainda precisam ser integrados e testados juntos.
+Se usar o comando de migração completo, confirme que o histórico de migrations reconhece a 0001 antes de executar para evitar tentativa duplicada.
+
+## Segredo administrativo
+Depois de conectar o repositório e antes do deploy, configure:
+`npx wrangler secret put ADMIN_PASSWORD`
+Informe `556677` no prompt local do Wrangler. Nunca coloque a senha em `wrangler.toml`, HTML ou GitHub.
+
+## Deploy
+O Worker usa `run_worker_first = ["/api/*"]` para encaminhar as rotas API ao Worker e servir o HTML por Assets.
