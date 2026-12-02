@@ -1,0 +1,13 @@
+name = "verano-loja"
+main = "src/index.js"
+compatibility_date = "2026-12-02"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "verano-db"
+database_id = "PREENCHER_APOS_CRIAR_O_D1"
+migrations_dir = "migrations"
